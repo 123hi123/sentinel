@@ -1,0 +1,209 @@
+# Sentinel GraphQL Schema
+
+"""掃描深度"""
+enum ScanDepth {
+  QUICK      # 核心檢查 (~2min)
+  STANDARD   # 完整 CIS 基線 (~5min)
+  DEEP       # 含 CVE + rootkit (~15min)
+}
+
+"""匯出格式"""
+enum ExportFormat {
+  JSON
+  HTML
+  MARKDOWN
+}
+
+"""掃描狀態"""
+enum ScanState {
+  IDLE
+  SCANNING
+  COMPLETED
+  ERROR
+}
+
+"""嚴重等級"""
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+"""信心等級"""
+enum Confidence {
+  CONFIRMED
+  LIKELY
+  POSSIBLE
+}
+
+"""審計類別"""
+enum AuditCategory {
+  NETWORK
+  AUTH
+  PACKAGES
+  PERSISTENCE
+  SSH
+  KERNEL
+  FILESYSTEM
+  ENCRYPTION
+  FIREWALL
+  MALWARE
+  PRIVACY
+  PROMPT_INJECTION
+}
+
+"""LLM 供應商"""
+enum LlmProvider {
+  ANTHROPIC
+  OPENAI_COMPATIBLE
+  CLAUDE_CODE_SDK
+}
+
+"""掃描更新事件類型"""
+enum ScanUpdateType {
+  PHASE_CHANGE
+  FINDING
+  LOG
+  COMPLETE
+  ERROR
+}
+
+# ─── Core Types ───
+
+"""安全發現的證據"""
+type Evidence {
+  sourceCommand: String!
+  observed: String!
+  expected: String!
+  location: String
+}
+
+"""單一安全發現"""
+type Finding {
+  id: ID!
+  severity: Severity!
+  confidence: Confidence!
+  category: AuditCategory!
+  title: String!
+  description: String!
+  evidence: Evidence!
+  references: [String!]!
+  recommendation: String!
+  fingerprint: String
+  cvss: Float
+  epss: Float
+}
+
+"""掃描統計"""
+type ScanStats {
+  critical: Int!
+  high: Int!
+  medium: Int!
+  low: Int!
+  info: Int!
+  totalChecks: Int!
+  elapsedSeconds: Float!
+}
+
+"""掃描狀態"""
+type ScanStatus {
+  state: ScanState!
+  scanId: ID
+  currentPhase: String
+  phaseProgress: [String!]!
+  findings: [Finding!]!
+  stats: ScanStats!
+  error: String
+}
+
+"""完整報告"""
+type AuditReport {
+  scanId: ID!
+  score: Int!
+  platform: String!
+  scanDate: String!
+  scanDuration: Float!
+  findings: [Finding!]!
+  summary: String!
+  stats: ScanStats!
+}
+
+"""應用設定"""
+type AppConfig {
+  provider: LlmProvider!
+  apiKeySet: Boolean!
+  baseUrl: String
+  model: String!
+  contextWindow: Int!
+  scanDepth: ScanDepth!
+  detectedPlatform: String!
+}
+
+"""掃描開始結果"""
+type StartScanResult {
+  success: Boolean!
+  scanId: ID
+  error: String
+}
+
+"""匯出結果"""
+type ExportResult {
+  success: Boolean!
+  downloadUrl: String
+  error: String
+}
+
+"""即時掃描更新"""
+type ScanUpdate {
+  type: ScanUpdateType!
+  phase: String
+  finding: Finding
+  logMessage: String
+  stats: ScanStats
+}
+
+# ─── Inputs ───
+
+"""設定更新"""
+input ConfigInput {
+  provider: LlmProvider
+  apiKey: String
+  baseUrl: String
+  model: String
+  contextWindow: Int
+  scanDepth: ScanDepth
+}
+
+# ─── Root Types ───
+
+type Query {
+  """取得當前掃描狀態"""
+  scanStatus: ScanStatus!
+
+  """取得完整報告（掃描完成後）"""
+  report: AuditReport
+
+  """取得當前設定"""
+  config: AppConfig!
+}
+
+type Mutation {
+  """開始安全掃描"""
+  startScan(depth: ScanDepth!): StartScanResult!
+
+  """停止掃描"""
+  stopScan: Boolean!
+
+  """更新設定"""
+  updateConfig(input: ConfigInput!): Boolean!
+
+  """匯出報告"""
+  exportReport(format: ExportFormat!): ExportResult!
+}
+
+type Subscription {
+  """即時掃描更新"""
+  scanUpdates(scanId: ID!): ScanUpdate!
+}

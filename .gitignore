@@ -1,0 +1,20 @@
+# Rust build artifacts
+back/target/
+
+# Runtime data (reports, config with API keys)
+back/data/
+
+# Secrets
+token.md
+
+# Claude Code project config
+.claude/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*.swo
+*~
